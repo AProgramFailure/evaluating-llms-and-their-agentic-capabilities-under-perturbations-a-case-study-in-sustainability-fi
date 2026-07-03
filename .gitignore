@@ -24,3 +24,7 @@ wheels/
 logs/*.jsonl
 documents/**/*.pdf
 documents_*.zip
+
+# Generated figures
+datasets/experiments/llm/figures/
+datasets/experiments/agent/figures/
