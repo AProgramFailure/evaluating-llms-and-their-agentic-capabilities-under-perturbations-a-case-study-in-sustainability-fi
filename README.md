@@ -73,9 +73,6 @@ The active default model is set in `lib/llm/llm_client.py` via the `MODEL` varia
 
 **`perturbation_engine.ipynb`** — Applies perturbations to the raw datasets. You can configure which perturbation types and severity levels to apply, then run this notebook to generate `esgenius_perturbed.csv` and `cfb_perturbed.csv` in `datasets/`.
 
-### `notebooks/main.ipynb`
-
-Top-level orchestration notebook that ties the full pipeline together — from raw data through perturbation, LLM inference, and evaluation.
 
 ---
 
