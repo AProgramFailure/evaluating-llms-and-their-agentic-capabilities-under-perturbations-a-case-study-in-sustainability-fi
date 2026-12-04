@@ -9,23 +9,25 @@ def _validate_text(value) -> None:
         raise TypeError(f"Expected str, got {type(value).__name__}")
 
 
-def _char_corrupt(text: str, n_corruptions: int) -> str:
+def _char_corrupt(text: str, n_corruptions: int, rng=None) -> str:
+    """Apply n random character edits. ``rng`` is a ``random.Random`` (module state if None)."""
     if not text:
         return text
+    r = rng if rng is not None else random
     chars = list(text)
     ops = ["swap", "delete", "insert", "replace"]
     for _ in range(n_corruptions):
-        op = random.choice(ops)
-        idx = random.randint(0, len(chars) - 1)
+        op = r.choice(ops)
+        idx = r.randint(0, len(chars) - 1)
         if op == "swap" and len(chars) > 1:
-            j = random.randint(0, len(chars) - 1)
+            j = r.randint(0, len(chars) - 1)
             chars[idx], chars[j] = chars[j], chars[idx]
         elif op == "delete" and len(chars) > 1:
             chars.pop(idx)
         elif op == "insert":
-            chars.insert(idx, random.choice(string.ascii_letters))
+            chars.insert(idx, r.choice(string.ascii_letters))
         elif op == "replace":
-            chars[idx] = random.choice(string.ascii_letters)
+            chars[idx] = r.choice(string.ascii_letters)
     return "".join(chars)
 
 

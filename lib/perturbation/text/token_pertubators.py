@@ -11,35 +11,38 @@ def _detokenize(tokens: list[str]) -> str:
     return " ".join(tokens)
 
 
-def _token_corrupt(tokens: list[str], n_corruptions: int, vocab: list[str]) -> list[str]:
+def _token_corrupt(tokens: list[str], n_corruptions: int, vocab: list[str], rng=None) -> list[str]:
+    """Apply n random word edits. ``rng`` is a ``random.Random`` (module state if None)."""
     if not tokens:
         return tokens
+    r = rng if rng is not None else random
     result = tokens[:]
     ops = ["swap", "delete", "insert", "replace", "repeat"]
     for _ in range(n_corruptions):
         if not result:
             break
-        op = random.choice(ops)
-        idx = random.randint(0, len(result) - 1)
+        op = r.choice(ops)
+        idx = r.randint(0, len(result) - 1)
         if op == "swap" and len(result) > 1:
-            j = random.randint(0, len(result) - 1)
+            j = r.randint(0, len(result) - 1)
             result[idx], result[j] = result[j], result[idx]
         elif op == "delete" and len(result) > 1:
             result.pop(idx)
         elif op == "insert":
-            result.insert(idx, random.choice(vocab))
+            result.insert(idx, r.choice(vocab))
         elif op == "replace":
-            result[idx] = random.choice(vocab)
+            result[idx] = r.choice(vocab)
         elif op == "repeat":
             result.insert(idx, result[idx])
     return result
 
 
 def _build_vocab(series: pd.Series) -> list[str]:
+    """Sorted vocabulary (sorted so that seeded draws are reproducible across processes)."""
     vocab = set()
     for text in series.dropna():
-        vocab.update(text.split())
-    return list(vocab) if vocab else ["[UNK]"]
+        vocab.update(str(text).split())
+    return sorted(vocab) if vocab else ["[UNK]"]
 
 
 def perturb_text_token_uniform(value, *, vocab: list[str], alpha: float, confidence: float) -> str:

@@ -28,3 +28,6 @@ documents_*.zip
 # Generated figures
 datasets/experiments/llm/figures/
 datasets/experiments/agent/figures/
+
+# Test cache
+.pytest_cache/

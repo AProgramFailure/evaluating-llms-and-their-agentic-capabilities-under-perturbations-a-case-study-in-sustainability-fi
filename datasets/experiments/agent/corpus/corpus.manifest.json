@@ -1,0 +1,175 @@
+{
+  "created_at": "2026-12-04T14:28:28",
+  "n_documents": 32,
+  "n_pages": 2713,
+  "n_chars": 8825182,
+  "sources": {
+    "legacy_text": 32
+  },
+  "ocr_pages": 0,
+  "documents": {
+    "015157_LVMH_RSE_committed_to_positive_impact_2023_GB_SR_MEL_080724 (6)_2024-09-19_10_56": {
+      "pages": 156,
+      "chars": 303467,
+      "source": "legacy_text"
+    },
+    "2019": {
+      "pages": 52,
+      "chars": 181305,
+      "source": "legacy_text"
+    },
+    "2022": {
+      "pages": 42,
+      "chars": 200389,
+      "source": "legacy_text"
+    },
+    "2023": {
+      "pages": 50,
+      "chars": 114156,
+      "source": "legacy_text"
+    },
+    "2023-advancing-climate-solutions-progress-report": {
+      "pages": 100,
+      "chars": 213545,
+      "source": "legacy_text"
+    },
+    "2023sr_en": {
+      "pages": 51,
+      "chars": 233446,
+      "source": "legacy_text"
+    },
+    "2024 Alibaba Group Environmental, Social and Governance Report-0809": {
+      "pages": 199,
+      "chars": 539369,
+      "source": "legacy_text"
+    },
+    "2024-sustainability-report": {
+      "pages": 170,
+      "chars": 536216,
+      "source": "legacy_text"
+    },
+    "Apple_Environmental_Progress_Report_2024": {
+      "pages": 113,
+      "chars": 361213,
+      "source": "legacy_text"
+    },
+    "BASF_Report_2023": {
+      "pages": 321,
+      "chars": 1165599,
+      "source": "legacy_text"
+    },
+    "Engie RI_Version EN_2105": {
+      "pages": 75,
+      "chars": 431974,
+      "source": "legacy_text"
+    },
+    "FY2024-NVIDIA-Corporate-Sustainability-Report": {
+      "pages": 41,
+      "chars": 108185,
+      "source": "legacy_text"
+    },
+    "Meta-2024-Sustainability-Report": {
+      "pages": 94,
+      "chars": 126194,
+      "source": "legacy_text"
+    },
+    "Microsoft-2024-Environmental-Sustainability-Report": {
+      "pages": 88,
+      "chars": 263396,
+      "source": "legacy_text"
+    },
+    "Orange 2023 IAR - On track": {
+      "pages": 69,
+      "chars": 125584,
+      "source": "legacy_text"
+    },
+    "Pfizer_2023_Impact_Report_11MAR2024": {
+      "pages": 84,
+      "chars": 233257,
+      "source": "legacy_text"
+    },
+    "SUEZ_SD_Progress report 2023": {
+      "pages": 11,
+      "chars": 30494,
+      "source": "legacy_text"
+    },
+    "Samsung_Electronics_Sustainability_Report_2024_ENG": {
+      "pages": 82,
+      "chars": 333700,
+      "source": "legacy_text"
+    },
+    "Sanofi-GHU-Report-2024": {
+      "pages": 14,
+      "chars": 22707,
+      "source": "legacy_text"
+    },
+    "Sustainability_at_Bank_of_America_2024_Report": {
+      "pages": 124,
+      "chars": 401354,
+      "source": "legacy_text"
+    },
+    "Sysco%20FY24%20Sustainability%20Report": {
+      "pages": 69,
+      "chars": 159170,
+      "source": "legacy_text"
+    },
+    "axa_climate_and_biodiversity_report_2024_va": {
+      "pages": 63,
+      "chars": 205154,
+      "source": "legacy_text"
+    },
+    "bnp_paribas_2023_climate_report": {
+      "pages": 36,
+      "chars": 202946,
+      "source": "legacy_text"
+    },
+    "bp-sustainability-report-2023": {
+      "pages": 67,
+      "chars": 272617,
+      "source": "legacy_text"
+    },
+    "climate_action_report_2023": {
+      "pages": 67,
+      "chars": 188622,
+      "source": "legacy_text"
+    },
+    "creating-shared-value-sustainability-report-2023-en": {
+      "pages": 89,
+      "chars": 364810,
+      "source": "legacy_text"
+    },
+    "en-sustainability-report-2023": {
+      "pages": 21,
+      "chars": 26554,
+      "source": "legacy_text"
+    },
+    "ge2022_sustainability_report": {
+      "pages": 62,
+      "chars": 488546,
+      "source": "legacy_text"
+    },
+    "google-2024-environmental-report": {
+      "pages": 86,
+      "chars": 360427,
+      "source": "legacy_text"
+    },
+    "hul-business-responsibility-sustainability-report-fy-2023-24": {
+      "pages": 74,
+      "chars": 215252,
+      "source": "legacy_text"
+    },
+    "totalenergies_sustainability-climate-2024-progress-report_2024_en_pdf (1)": {
+      "pages": 112,
+      "chars": 329832,
+      "source": "legacy_text"
+    },
+    "veolia-2024-climate-report": {
+      "pages": 31,
+      "chars": 85702,
+      "source": "legacy_text"
+    }
+  },
+  "companies_without_documents": [
+    "NTPC"
+  ]
+}

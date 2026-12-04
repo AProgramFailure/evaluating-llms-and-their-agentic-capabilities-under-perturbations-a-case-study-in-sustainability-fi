@@ -12,7 +12,6 @@ from .text.entity_pertubators import *
 from .domain import *
 
 __all__ = [
-    # numerical
     "PDF_REGISTRY",
     "perturb_uniform",
     "perturb_normal",
@@ -32,7 +31,6 @@ __all__ = [
     "perturb_student_t",
     "perturb_dirichlet",
     "perturb_multinomial",
-    # categorical
     "CATEGORICAL_PDF_REGISTRY",
     "perturb_categorical_column",
     "perturb_categorical_uniform",
@@ -53,7 +51,6 @@ __all__ = [
     "perturb_categorical_student_t",
     "perturb_categorical_dirichlet",
     "perturb_categorical_multinomial",
-    # boolean
     "BOOL_PDF_REGISTRY",
     "perturb_bool_column",
     "perturb_bool_uniform",
@@ -74,7 +71,6 @@ __all__ = [
     "perturb_bool_student_t",
     "perturb_bool_dirichlet",
     "perturb_bool_multinomial",
-    # datetime
     "DATETIME_PDF_REGISTRY",
     "perturb_datetime_column",
     "perturb_datetime_uniform",
@@ -95,7 +91,6 @@ __all__ = [
     "perturb_datetime_student_t",
     "perturb_datetime_dirichlet",
     "perturb_datetime_multinomial",
-    # timedelta
     "TIMEDELTA_PDF_REGISTRY",
     "perturb_timedelta_column",
     "perturb_timedelta_uniform",
@@ -116,10 +111,8 @@ __all__ = [
     "perturb_timedelta_student_t",
     "perturb_timedelta_dirichlet",
     "perturb_timedelta_multinomial",
-    # complex
     "COMPLEX_PDF_REGISTRY",
     "perturb_complex_column",
-    # text - character
     "CHAR_TEXT_PDF_REGISTRY",
     "perturb_text_char_column",
     "perturb_text_char_uniform",
@@ -140,7 +133,6 @@ __all__ = [
     "perturb_text_char_student_t",
     "perturb_text_char_dirichlet",
     "perturb_text_char_multinomial",
-    # text - token
     "TOKEN_TEXT_PDF_REGISTRY",
     "perturb_text_token_column",
     "perturb_text_token_uniform",
@@ -161,10 +153,8 @@ __all__ = [
     "perturb_text_token_student_t",
     "perturb_text_token_dirichlet",
     "perturb_text_token_multinomial",
-    # text - semantic
     "SEMANTIC_TEXT_PDF_REGISTRY",
     "perturb_text_semantic_column",
-    # text - entity (generic, spaCy NER)
     "build_entity_pools",
     "perturb_text_entity_column",
 ]

@@ -9,7 +9,6 @@ from lib.perturbation.numerical.numerical_pertubators import (
 )
 
 
-
 def _validate_complex(value) -> None:
     if not isinstance(value, (complex, np.complexfloating)):
         raise TypeError(f"Expected complex, got {type(value).__name__}")
@@ -27,8 +26,6 @@ def _make_complex_perturber(real_fn, imag_fn):
         return complex(new_real, new_imag)
     return perturb
 
-
-# reuse numerical perturbation functions for real and imaginary parts independently
 
 COMPLEX_PDF_REGISTRY: dict[str, callable] = {
     name: _make_complex_perturber(fn, fn)

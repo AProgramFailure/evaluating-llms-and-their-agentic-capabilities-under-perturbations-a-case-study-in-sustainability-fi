@@ -29,11 +29,7 @@ from pathlib import Path
 import requests
 from tqdm import tqdm
 
-# ---------------------------------------------------------------------------
-# Direct download URLs  (no login required)
-# ---------------------------------------------------------------------------
 DIRECT_URLS = {
-    # IPCC ----------------------------------------------------------------
     "IPCC AR6 SYR.pdf":
         "https://www.ipcc.ch/report/ar6/syr/downloads/report/IPCC_AR6_SYR_FullVolume.pdf",
     "IPCC AR6 WGI.pdf":
@@ -49,7 +45,6 @@ DIRECT_URLS = {
     "IPCC 1.5.pdf":
         "https://www.ipcc.ch/site/assets/uploads/sites/2/2019/06/SR15_Full_Report_High_Res.pdf",
 
-    # TCFD ----------------------------------------------------------------
     "TCFD 2022.pdf":
         "https://assets.bbhub.io/company/sites/60/2022/12/tcfd-2022-overview-booklet.pdf",
     "TCFD Guidence.pdf":
@@ -73,7 +68,6 @@ DIRECT_URLS = {
     "TCFD WS 5.pdf":
         "https://assets.bbhub.io/company/sites/60/2022/02/Metrics-and-Targets-Workshop.pdf",
 
-    # CDP -----------------------------------------------------------------
     "CDP 1-6.pdf":
         "https://cdn.cdp.net/cdp-production/comfy/cms/files/files/000/009/100/original/CDP_2024_Corporate_Questionnaire_Guidance_Modules_1-6.pdf",
     "CDP 7.pdf":
@@ -87,7 +81,6 @@ DIRECT_URLS = {
     "CDP 2024.pdf":
         "https://cdn.cdp.net/cdp-production/comfy/cms/files/files/000/009/176/original/CDP_Full_Corporate_Scoring_Introduction_2024.pdf",
 
-    # UN SDGs -------------------------------------------------------------
     "SDG Overview.pdf":
         "https://sdgs.un.org/sites/default/files/publications/21252030%20Agenda%20for%20Sustainable%20Development%20web.pdf",
     "SDG Agenda.pdf":
@@ -103,7 +96,6 @@ DIRECT_URLS = {
     "SUS Report.pdf":
         "https://s3.amazonaws.com/sustainabledevelopment.report/2024/sustainable-development-report-2024.pdf",
 
-    # IFRS / ISSB — non-volume documents (bypass=on = no login required) ----
     "IFRS S2 Industry.pdf":
         "https://www.ifrs.org/content/dam/ifrs/publications/pdf-standards-issb/english/2023/issued/part-b/ifrs-s2-ibg.pdf?bypass=on",
     "IFRS S1 Accompanying.pdf":
@@ -128,7 +120,6 @@ DIRECT_URLS = {
         "https://www.ifrs.org/content/dam/ifrs/publications/pdf-standards-issb/english/2023/issued/part-a/issb-2023-a-ifrs-s2-climate-related-disclosures.pdf?bypass=on",
 }
 
-# IFRS S2 Industry-Based Guidance — all 68 volumes (bypass=on = no login required)
 _IFRS_IBG_BASE = (
     "https://www.ifrs.org/content/dam/ifrs/publications/"
     "pdf-standards-issb/english/2023/issued/part-b/"
@@ -208,14 +199,11 @@ for _n, _slug in _IFRS_IBG_SLUGS.items():
     DIRECT_URLS[f"IFRS S2 Vol{_n}.pdf"] = _IFRS_IBG_BASE.format(n=_n, slug=_slug)
 del _n, _slug
 
-# GRI Standards — pdf.ashx IDs (no login required; IDs from indexed search results)
 _GRI_BASE = "https://www.globalreporting.org/pdf.ashx?id={id}"
 _GRI_IDS = {
-    # Universal Standards 2021
     "GRI 1_ Foundation 2021.pdf":           12334,
     "GRI 2_ General Disclosures 2021.pdf":  12358,
     "GRI 3_ Material Topics 2021.pdf":      12453,
-    # Economic Standards
     "GRI 201_  Economic Performance 2016.pdf": 12368,
     "GRI 202_ Market Presence 2016.pdf":    12379,
     "GRI 203_ Indirect Economic Impacts 2016.pdf": 12390,
@@ -223,7 +211,6 @@ _GRI_IDS = {
     "GRI 205_ Anti-corruption 2016.pdf":    12412,
     "GRI 206_ Anti-competitive Behavior 2016.pdf": 12423,
     "GRI 207_ Tax 2019.pdf":                12434,
-    # Environmental Standards
     "GRI 301_ Materials 2016.pdf":          12456,
     "GRI 302_ Energy 2016.pdf":             12467,
     "GRI 303_ Water and Effluents 2018.pdf":12488,
@@ -232,9 +219,8 @@ _GRI_IDS = {
     "GRI 306_ Waste 2020.pdf":              12521,
     "GRI 306_ Effluents and Waste 2016.pdf":15010,
     "GRI 308_ Supplier Environmental Assessment 2016.pdf": 12532,
-    # Social Standards
     "GRI 401_ Employment 2016.pdf":         12543,
-    "Management Relations 2016.pdf":        12554,  # GRI 402
+    "Management Relations 2016.pdf":        12554,
     "GRI 403_ Occupational Health and Safety 2018.pdf": 12565,
     "GRI 405_ Diversity and Equal Opportunity 2016.pdf": 12587,
     "GRI 406_ Non-discrimination 2016.pdf": 12598,
@@ -248,17 +234,13 @@ _GRI_IDS = {
     "GRI 416_ Customer Health and Safety 2016.pdf": 12699,
     "GRI 417_ Marketing and Labeling 2016.pdf": 12710,
     "GRI 418_ Customer Privacy 2016.pdf":   12721,
-    # Glossary
     "GRI Standards Glossary 2022.pdf":      12732,
-    # Newer topic standards
     "GRI 101_ Biodiversity 2024 - English.pdf": 24534,
 }
 for _fname, _gri_id in _GRI_IDS.items():
     DIRECT_URLS[_fname] = _GRI_BASE.format(id=_gri_id)
 del _fname, _gri_id
 
-# SASB Standards — public CloudFront CDN (no login required)
-# URL formula: name.replace('&','and').replace(non-word/underscore,'-').lower() + '-standard_en-gb.pdf'
 _SASB_CDN = "https://d3flraxduht3gu.cloudfront.net/latest_standards/{slug}-standard_en-gb.pdf"
 
 def _sasb_slug(name: str) -> str:
@@ -302,7 +284,6 @@ for _ind in _SASB_INDUSTRIES:
     DIRECT_URLS[f"SASB {_ind}.pdf"] = _SASB_CDN.format(slug=_sasb_slug(_ind))
 del _ind
 
-# GRI Sector Standards — direct media URLs
 DIRECT_URLS.update({
     "GRI 11_ Oil and Gas Sector 2021.pdf":
         "https://www.globalreporting.org/pdf.ashx?id=12336",
@@ -312,7 +293,6 @@ DIRECT_URLS.update({
         "https://www.globalreporting.org/pdf.ashx?id=15701",
     "GRI 14_ Mining Sector 2024 - English.pdf":
         "https://www.globalreporting.org/pdf.ashx?id=24499",
-    # Joint/misc GRI docs
     "GRI SASB Joint 2021.pdf":
         "https://www.globalreporting.org/media/mlkjpn1i/gri-sasb-joint-publication-april-2021.pdf",
     "GRI Policymaker.pdf":
@@ -321,15 +301,10 @@ DIRECT_URLS.update({
         "https://www.amauni.org/wp-content/uploads/2022/03/Set-of-GRI-Stnds-2021.pdf",
 })
 
-# ---------------------------------------------------------------------------
-# Sources that need a free account (GRI / SASB / IFRS)
-# After logging in with your browser, we grab the session cookie automatically.
-# ---------------------------------------------------------------------------
 AUTH_PORTALS = {
     "GRI":  {
         "login_url":  "https://www.globalreporting.org/",
         "cookie_domain": "globalreporting.org",
-        # After login, GRI PDFs are at fixed paths; we pull them via the session.
         "note": "Register free at globalreporting.org, then re-run this script."
     },
     "SASB": {
@@ -344,9 +319,6 @@ AUTH_PORTALS = {
     },
 }
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -365,7 +337,6 @@ def get_browser_cookies(domain: str) -> dict:
         print("  [!] browser_cookie3 not installed — run: pip install browser-cookie3")
         return {}
 
-    # Try Chrome first, then Firefox
     for loader in (browser_cookie3.chrome, browser_cookie3.firefox):
         try:
             jar = loader(domain_name=domain)
@@ -389,7 +360,6 @@ def download_file(url: str, dest: Path, session: requests.Session,
             headers = {**HEADERS, "Range": f"bytes={existing_size}-"} if existing_size else HEADERS
             resp = session.get(url, headers=headers, stream=True, timeout=60)
 
-            # 416 = range not satisfiable → file already complete
             if resp.status_code == 416:
                 return True
 
@@ -400,15 +370,12 @@ def download_file(url: str, dest: Path, session: requests.Session,
             total = int(resp.headers.get("Content-Length", 0))
             is_resume = existing_size > 0 and resp.status_code == 206
             if existing_size and resp.status_code == 200:
-                # Server ignored Range — restart fresh
                 existing_size = 0
                 dest.unlink(missing_ok=True)
 
-            # Use a single iterator to avoid dual-consumption of the response socket
             chunks = resp.iter_content(chunk_size=65536)
             first_chunk = b""
 
-            # On fresh downloads, peek the first bytes to reject HTML login pages
             if existing_size == 0:
                 buf = b""
                 for raw_chunk in chunks:
@@ -446,9 +413,6 @@ def download_file(url: str, dest: Path, session: requests.Session,
     return False
 
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -478,7 +442,6 @@ def family_of(filename: str) -> str:
 def main():
     args = parse_args()
 
-    # Collect unique filenames from CSV
     csv_path = Path(args.csv)
     if not csv_path.exists():
         sys.exit(f"CSV not found: {csv_path}")
@@ -488,11 +451,9 @@ def main():
         for row in csv.DictReader(f):
             all_docs.add(row['ref_doc'])
 
-    # Filter by family if requested
     if args.family:
         all_docs = {d for d in all_docs if family_of(d) == args.family}
 
-    # Separate into direct vs auth
     direct   = {d: DIRECT_URLS[d]   for d in all_docs if d in DIRECT_URLS}
     need_auth = {d for d in all_docs if d not in DIRECT_URLS}
 
@@ -514,10 +475,8 @@ def main():
 
     out_dir = Path(args.out)
 
-    # ── 1. Direct downloads ──────────────────────────────────────────────
     if direct:
         print("── Step 1: Direct downloads ──────────────────────────────")
-        # IFRS.org requires login even for bypass=on URLs — grab cookies if available
         ifrs_cookies = get_browser_cookies("ifrs.org")
         gri_cookies  = get_browser_cookies("globalreporting.org")
 
@@ -533,9 +492,8 @@ def main():
                     if _f.read(5) == b"%PDF-":
                         print(f"  [skip] {filename}")
                         continue
-                dest.unlink()  # remove stale HTML login page
+                dest.unlink()
 
-            # Use domain-appropriate cookies
             session.cookies.clear()
             if family == "IFRS" and ifrs_cookies:
                 session.cookies.update(ifrs_cookies)
@@ -548,11 +506,9 @@ def main():
                 print(f"    [FAILED] — check URL manually: {url}")
             time.sleep(args.delay)
 
-    # ── 2. Auth-required downloads ───────────────────────────────────────
     if need_auth:
         print("\n── Step 2: Registration-required downloads ───────────────")
 
-        # Group by family
         by_family: dict[str, list[str]] = {}
         for d in need_auth:
             by_family.setdefault(family_of(d), []).append(d)
@@ -587,8 +543,6 @@ def main():
                             continue
                     dest.unlink()
 
-                # Build a plausible URL for each source family
-                # These are best-effort; if a URL 404s the file is skipped.
                 url = build_auth_url(family, filename)
                 if not url:
                     print(f"  [?] No URL known for {filename} — skipping")
@@ -610,7 +564,6 @@ def build_auth_url(family: str, filename: str) -> str | None:
     They may change when sites update; treat as starting points.
     """
     if family == "GRI":
-        # Known IDs are already in DIRECT_URLS; this fallback tries the media path.
         slug = (
             filename
             .replace(".pdf", "")
@@ -623,7 +576,6 @@ def build_auth_url(family: str, filename: str) -> str | None:
         return f"https://www.globalreporting.org/media/{slug}.pdf"
 
     if family == "SASB":
-        # SASB standards are now hosted by IFRS Foundation.
         industry = (
             filename
             .replace("SASB ", "")
@@ -639,7 +591,6 @@ def build_auth_url(family: str, filename: str) -> str | None:
         )
 
     if family == "IFRS":
-        # All known IFRS files are handled via DIRECT_URLS; this is a fallback.
         slug = (
             filename
             .replace(".pdf", "")

@@ -1,6 +1,8 @@
 import re
-import numpy as np
+
 import pandas as pd
+
+from .._rng import pick, resolve_rng
 
 
 _CONFIDENCE_LEVELS = [
@@ -65,10 +67,14 @@ _ENTITY_LEVELS = {
 }
 
 
-def _swap_confidence(text: str, alpha: float, confidence: float) -> str:
-    if np.random.random() < confidence:
-        return text
+def swap_confidence_phrases(text: str, alpha: float, rng=None) -> str:
+    """Ungated core: replace every IPCC confidence phrase with another level of the scale.
+
+    alpha < 0.20: only adjacent steps (e.g. 'high confidence' -> 'very high' or 'medium').
+    alpha >= 0.20: any other phrase from the scale.
+    """
     adjacent_only = alpha < 0.20
+
     def _replace(m):
         original = m.group().lower()
         if original not in _CONFIDENCE_LEVELS:
@@ -80,34 +86,51 @@ def _swap_confidence(text: str, alpha: float, confidence: float) -> str:
                 neighbours.append(_CONFIDENCE_LEVELS[idx - 1])
             if idx < len(_CONFIDENCE_LEVELS) - 1:
                 neighbours.append(_CONFIDENCE_LEVELS[idx + 1])
-            return np.random.choice(neighbours) if neighbours else m.group()
+            return pick(rng, neighbours) if neighbours else m.group()
         candidates = [c for c in _CONFIDENCE_LEVELS if c != original]
-        return np.random.choice(candidates)
+        return pick(rng, candidates)
+
     return re.sub(_CONF_PATTERN, _replace, str(text), flags=re.IGNORECASE)
 
 
-def _swap_entities(text: str, alpha: float, confidence: float) -> str:
-    if np.random.random() < confidence:
-        return text
+def swap_esg_entities(text: str, alpha: float, rng=None) -> str:
+    """Ungated core: replace ESG domain labels using the fixed taxonomy above."""
+    r = resolve_rng(rng)
     level = 1 if alpha < 0.20 else (2 if alpha < 0.40 else 3)
     result = str(text)
     for entity_type in _ENTITY_LEVELS[level]:
         defn = _ENTITY_TAXONOMY[entity_type]
         if defn['rule'] == 'random_other':
             pool = defn['pool']
+
             def replace_entity(m, pool=pool):
                 original = m.group().lower()
                 candidates = [p for p in pool if p.lower() != original]
-                return np.random.choice(candidates) if candidates else m.group()
+                return pick(rng, candidates) if candidates else m.group()
+
             result = defn['pattern'].sub(replace_entity, result)
         elif defn['rule'] == 'shift_year':
             shift = level
+
             def replace_year(m, shift=shift):
                 year = int(m.group(1))
-                direction = np.random.choice([-1, 1])
+                direction = -1 if r.random() < 0.5 else 1
                 return f"FY{year + direction * shift}"
+
             result = defn['pattern'].sub(replace_year, result)
     return result
+
+
+def _swap_confidence(text: str, alpha: float, confidence: float, rng=None) -> str:
+    if resolve_rng(rng).random() < confidence:
+        return text
+    return swap_confidence_phrases(text, alpha, rng)
+
+
+def _swap_entities(text: str, alpha: float, confidence: float, rng=None) -> str:
+    if resolve_rng(rng).random() < confidence:
+        return text
+    return swap_esg_entities(text, alpha, rng)
 
 
 def perturb_esg_confidence_column(
@@ -116,6 +139,7 @@ def perturb_esg_confidence_column(
     column: str,
     alpha: float,
     confidence: float,
+    rng=None,
 ) -> pd.Series:
     """
     Replace IPCC confidence phrases with a different level from the same scale.
@@ -126,7 +150,7 @@ def perturb_esg_confidence_column(
     """
     if column not in df.columns:
         raise ValueError(f"Column '{column}' not found in DataFrame.")
-    return df[column].apply(lambda v: _swap_confidence(v, alpha, confidence))
+    return df[column].apply(lambda v: _swap_confidence(v, alpha, confidence, rng))
 
 
 def perturb_esg_entity_column(
@@ -135,9 +159,15 @@ def perturb_esg_entity_column(
     column: str,
     alpha: float,
     confidence: float,
+    rng=None,
 ) -> pd.Series:
     """
-    Replace ESG domain entities using a fixed taxonomy.
+    Replace ESG domain entities using a fixed taxonomy (scope labels, fiscal years,
+    emission units, currencies, emission qualifiers, magnitude units, Scope 2 method).
+
+    This is an optional, domain-specific alternative to the generic spaCy entity swap
+    in ``text/entity_pertubators.py``. The experiment engine uses the spaCy swap for
+    its ``entity`` perturbation; this function is not part of the generated datasets.
 
     Row gate: confidence prob of leaving a row unchanged.
     alpha < 0.20: scope labels + fiscal years.
@@ -146,4 +176,4 @@ def perturb_esg_entity_column(
     """
     if column not in df.columns:
         raise ValueError(f"Column '{column}' not found in DataFrame.")
-    return df[column].apply(lambda v: _swap_entities(v, alpha, confidence))
+    return df[column].apply(lambda v: _swap_entities(v, alpha, confidence, rng))

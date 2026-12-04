@@ -13,7 +13,7 @@ def _shift_datetime(value: pd.Timestamp, *, seconds: float) -> pd.Timestamp:
 
 
 def _get_scale(alpha: float, confidence: float) -> float:
-    return alpha * (1 - confidence) * 86400  # scale in seconds, 1 day base
+    return alpha * (1 - confidence) * 86400
 
 
 def perturb_datetime_uniform(value, *, alpha: float, confidence: float) -> pd.Timestamp:
