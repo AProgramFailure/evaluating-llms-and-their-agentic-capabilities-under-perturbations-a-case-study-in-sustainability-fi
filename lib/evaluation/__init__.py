@@ -8,6 +8,7 @@ from .scoring import (
     efficacy_score,
     TASK_EFFICACY_WEIGHTS,
     QUESTION_TYPE_NAMES,
+    QUESTION_TYPE_LABELS,
 )
 from .drift import (
     compute_drift_table,

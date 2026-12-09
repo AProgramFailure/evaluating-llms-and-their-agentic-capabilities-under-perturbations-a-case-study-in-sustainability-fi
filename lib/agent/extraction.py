@@ -272,3 +272,22 @@ def load_latest_extraction(extraction_dir: Path = EXTRACTION_DIR) -> pd.DataFram
     manifest = json.loads(manifests[-1].read_text())
     path = Path(extraction_dir) / manifest["files"]["extraction"]
     return pd.read_csv(path) if path.exists() else None
+
+
+def extraction_cost(extraction_dir: Path = EXTRACTION_DIR) -> float | None:
+    """
+    One-time LLM cost of the latest extraction store: one division call per report plus one call per
+    chunk. A chunk that failed or yielded no fact left no row, so this slightly undercounts.
+    """
+    manifests = sorted(Path(extraction_dir).glob("extraction_*.manifest.json"))
+    if not manifests:
+        return None
+    manifest = json.loads(manifests[-1].read_text())
+    tasks = Path(extraction_dir).parent
+    extraction = pd.read_csv(Path(extraction_dir) / manifest["files"]["extraction"])
+    calls = [extraction.drop_duplicates(["document", "chunk_idx"])]
+    division = tasks / "division" / manifest["files"]["division"]
+    if division.exists():
+        calls.append(pd.read_csv(division))
+    tokens = pd.concat(calls)[["input_tokens", "output_tokens"]].sum()
+    return llm_client.cost_usd(tokens["input_tokens"], tokens["output_tokens"], manifest["llm"]["model_n"])

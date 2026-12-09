@@ -4,6 +4,8 @@ and the agent track are summarised with exactly the same definitions.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -162,3 +164,26 @@ def paired_comparison(a: pd.DataFrame, b: pd.DataFrame, key_cols: list[str], sco
     p = float(stats.wilcoxon(nonzero).pvalue) if len(nonzero) else 1.0
     return {"n": int(len(m)), "mean_a": float(m["a"].mean()), "mean_b": float(m["b"].mean()),
             "diff": float(d.mean()), "ci_lower": lo, "ci_upper": hi, "p_value": p}
+
+
+def save_table(df: pd.DataFrame, path, title: str | None = None, col_width: float = 2.0, fontsize: float = 9,
+               show_index: bool = True) -> None:
+    """Render a DataFrame as a PNG table (header row dark, alternate rows shaded)."""
+    import matplotlib.pyplot as plt
+
+    nr, nc = df.shape
+    idx = 1 if show_index else 0
+    fig, ax = plt.subplots(figsize=(min(24, col_width * (nc + idx) + 0.4), max(1.5, 0.38 * nr + 1.0)))
+    ax.axis("off")
+    if title:
+        ax.set_title(title, fontsize=11, fontweight="bold", pad=10)
+    tbl = ax.table(cellText=df.astype(str).values.tolist(), colLabels=df.columns.astype(str).tolist(),
+                   rowLabels=df.index.astype(str).tolist() if show_index else None, loc="center", cellLoc="center")
+    tbl.auto_set_font_size(False); tbl.set_fontsize(fontsize); tbl.scale(1, 1.3)
+    for j in range(nc):
+        tbl[0, j].set_facecolor("#2c3e50"); tbl[0, j].set_text_props(color="white", fontweight="bold")
+    for i in range(2, nr + 1, 2):
+        for j in range(-idx, nc):
+            tbl[i, j].set_facecolor("#eaf0fb")
+    plt.savefig(path, dpi=150, bbox_inches="tight"); plt.close(fig)
+    print("  ", Path(path).name)

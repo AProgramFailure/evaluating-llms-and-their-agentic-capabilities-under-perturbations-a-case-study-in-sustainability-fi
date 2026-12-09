@@ -15,6 +15,14 @@ QUESTION_TYPE_NAMES = {
     'LR': 'Logical Reasoning',
 }
 
+# The paper's names, for figures. QUESTION_TYPE_NAMES goes into the judge prompt,
+# so it keeps the wording the runs were judged with.
+QUESTION_TYPE_LABELS = {
+    'PE': 'Point estimate',
+    'NR': 'Numerical reasoning',
+    'LR': 'Long-form reasoning',
+}
+
 QUESTION_TYPE_MAP = {
     'PE':             'extraction',
     'NR':             'reasoning',

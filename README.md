@@ -1,79 +1,105 @@
-# LLMs for Business Analytics — Group 1
+# Evaluating LLMs and Their Agentic Capabilities under Perturbations
 
-How robust are an LLM and an agent pipeline on ESG / climate-finance questions when the evidence they work from is corrupted?
+A case study in sustainability finance. The project measures how a single LLM and a multi-agent retrieval pipeline hold up when the evidence they work from is degraded, on two benchmarks: ESGenius (multiple-choice questions on ESG standards) and Climate Finance Bench (open questions on company sustainability reports).
 
-1. **Perturbation engine** — builds corrupted variants of two benchmarks (ESGenius, Climate Finance Bench).
-2. **LLM track** — a model answers from the (perturbed) evidence placed in its prompt.
-3. **Agent track** — a supervisor and sub-agents retrieve the evidence themselves; what their tools return is perturbed the same way.
-4. **Evaluation** — paired drift statistics, CLEAR, cost and footprint, and a like-for-like LLM-vs-agent comparison.
+It consists of four parts:
+
+1. **Perturbation engine:** builds perturbed variants of both benchmarks: six perturbation types at three severity levels, plus the clean version.
+2. **LLM track:** the model answers each question from the (perturbed) evidence placed in its prompt.
+3. **Agent track:** a manager agent routes each question to sub-agents that search the company's reports with tools; everything the tools return is perturbed the same way.
+4. **Evaluation:** paired drift statistics, CLEAR scores (cost, latency, efficacy, assurance, reliability), cost and latency, and a like-for-like comparison of the LLM and the agent.
+
+---
+
+## Project structure
+
+```
+├── notebooks/                 run everything from here (see "Running the experiments")
+│   ├── perturbation/          builds the perturbed datasets
+│   ├── llm/                   LLM track: classification, reasoning, evaluation
+│   └── agent/                 agent track: corpus and extraction, coordination, evaluation, insights
+├── lib/                       the code the notebooks call
+│   ├── llm/                   model client
+│   ├── perturbation/          perturbation engine and perturbators
+│   ├── pipelines/             LLM-track runs
+│   ├── agent/                 corpus, retrieval tools, extraction, multi-agent run
+│   └── evaluation/            scoring, judge, drift statistics, CLEAR, run storage, reports
+├── datasets/                  raw and perturbed benchmarks, experiment results
+├── documents/cfb/             source PDF reports (not in git)
+├── tests/                     offline tests
+├── pyproject.toml, uv.lock    dependencies
+└── .env                       model endpoints and keys (not in git)
+```
 
 ---
 
 ## Setup
 
-Install all dependencies from `uv.lock` (exact pinned versions, fully reproducible):
+**Requirements:** Python 3.13, [uv](https://docs.astral.sh/uv/) 0.9 or newer, and an API key for the LLM gateway.
+
+Install the dependencies (exact versions from `uv.lock`):
 
 ```bash
 uv sync
 ```
 
-If you don't have `uv`, install it first with `pip install uv` or follow the [uv docs](https://docs.astral.sh/uv/).
-
-Download the language data used by the perturbation engine (once per machine):
+Download the language data used by the perturbation engine:
 
 ```bash
 uv run python -m spacy download en_core_web_sm
-```
-
-```bash
 uv run python -c "import nltk; nltk.download('punkt_tab')"
 ```
 
-Run the tests (no model needed — a fake model is used; about 20 seconds):
+`uv sync` removes packages that are not in the lock file, including the spaCy model, so run the spaCy download again after every `uv sync`.
+
+Check the installation (no model needed, about 20 seconds):
 
 ```bash
 uv run pytest tests -q
 ```
 
-## Environment variables
+### Environment variables
 
-Create a `.env` file at the root of the project:
+Create a `.env` file in the project root:
 
 ```env
 IPKERNELAPP_LOG_LEVEL=ERROR
 IPYTHONDIR=.ipython
 
-# Model 1 — answering model (pricing: $0.15 input / $0.95 output per 1M tokens)
+# Model 1: answers the questions (pricing: $0.15 input / $0.95 output per 1M tokens)
 LLM_MODEL_1=UTM2
 LLM_API_KEY_1=your_key
-LLM_BASE_URL_1=http://grading-llm.eemcs.utwente.nl:8801/v1/
+LLM_BASE_URL_1=http://grading-llm.eemcs.utwente.nl:4000/v1/
 
-# Model 2 — judge (pricing: $0.15 input / $1.15 output per 1M tokens)
+# Model 2: the judge (pricing: $0.15 input / $1.15 output per 1M tokens)
 LLM_MODEL_2=UTM
 LLM_API_KEY_2=your_key
 LLM_BASE_URL_2=http://grading-llm.eemcs.utwente.nl:4000/v1/
 
-# Model 3 — optional third model
+# Model 3: optional
 LLM_MODEL_3=
 LLM_API_KEY_3=
 LLM_BASE_URL_3=
 
+LLM_ACTIVE_MODEL_N=1
+LLM_JUDGE_MODEL_N=2
+LLM_MAX_RPM=115
+
 # Optional settings (defaults shown)
-# LLM_ACTIVE_MODEL_N=1            which model answers
-# LLM_JUDGE_MODEL_N=2             which model judges (default: first configured model that is not the answering model)
-# LLM_MAX_RPM=0                   requests per minute the client may send (0 = no client-side limit)
-# LLM_SAMPLING_PROFILE=deterministic   or qwen_nonthinking (the sampling the Qwen model card recommends)
-# LLM_SEED=0                      base seed for sampled requests (use 1, 2, 3 for replicate runs)
-# LLM_THINKING_OFF_1=chat_template     how thinking is switched off for model 1 (see below)
+# LLM_SAMPLING_PROFILE=deterministic   or qwen_nonthinking
+# LLM_SEED=0                           base seed for sampled requests
+# LLM_THINKING_OFF_1=chat_template     how thinking is switched off for model 1
 ```
 
-**Endpoints.** On 4 December 2026 the server on port `8801` did not answer, while the gateway on port `4000` answered for `UTM`, `UTM2` and `UTM3`. If port 8801 is down, point `LLM_BASE_URL_1` (and its key) at the gateway. The gateway allows about 120 requests per minute per key: set `LLM_MAX_RPM` to 100–115. If the limit is hit anyway, the client waits and retries; it never turns a rate limit into a failed row.
+- **Rate limit.** The gateway allows about 120 requests per minute per key, so keep `LLM_MAX_RPM` between 100 and 115. If the limit is reached, the client waits and retries; a rate limit never becomes a failed row.
+- **Thinking is off.** Every call sends `enable_thinking=False` and `reasoning_effort="off"` through the chat template. Each pipeline first checks live that the model does not think and refuses to run otherwise, and every response is checked for reasoning output (the count goes into the run's manifest).
+- **Decoding.** Deterministic by default (temperature 0). `LLM_SAMPLING_PROFILE=qwen_nonthinking` uses the Qwen model card's settings without thinking (temperature 0.7, top-p 0.8, top-k 20, presence penalty 1.5), with a seed derived from the prompt and `LLM_SEED`.
 
-**Thinking is always off.** Every call sends `chat_template_kwargs` with `enable_thinking=False` and `reasoning_effort="off"`, which was verified to switch thinking off on `UTM`, `UTM2` and `UTM3`. A top-level `reasoning_effort="off"` parameter does **not** work on the gateway (rejected for `UTM`/`UTM2`, ignored by `UTM3`). Every pipeline starts with a live check and refuses to run if a model still thinks; every response is checked for reasoning output and the count is written to the run manifest.
+### Running Qwen4-35B-A3B yourself (optional)
 
-**Using `Qwen/Qwen4-35B-A3B` from Hugging Face.** There are two ways, both with reasoning off.
+Instead of the gateway, the model can run on your own GPU machine, in one of two ways:
 
-1. *Through an OpenAI-compatible server* (what the model card documents under "Chat Completions API"; no code change). Serve the model with vLLM or a similar server on a GPU machine and fill the model-3 slot:
+1. **Through an OpenAI-compatible server** such as vLLM (no code change):
 
    ```env
    LLM_MODEL_3=Qwen/Qwen4-35B-A3B
@@ -82,7 +108,7 @@ LLM_BASE_URL_3=
    LLM_ACTIVE_MODEL_N=3
    ```
 
-2. *Loaded inside Python with `transformers`* (the Hugging Face snippet: `AutoProcessor` + `AutoModelForMultimodalLM`, `device_map="auto"`). Run the notebooks on the GPU machine with:
+2. **Inside Python with `transformers`:**
 
    ```env
    LLM_MODEL_3=Qwen/Qwen4-35B-A3B
@@ -95,39 +121,39 @@ LLM_BASE_URL_3=
    uv pip install transformers torch accelerate tiktoken
    ```
 
-   The model's tokenizer and processor are Python files in its repository, so it only loads with `trust_remote_code=True` — that is what `LLM_TRUST_REMOTE_CODE_3=1` switches on, and it runs code downloaded from that repository. The weights are 33 files; this needs a GPU machine, not a laptop.
+   The model's tokenizer and processor are code in its repository, so it needs `trust_remote_code=True` (`LLM_TRUST_REMOTE_CODE_3=1`), which runs that code. This route has only been tested with a small stand-in model.
 
-Either way the chat template is rendered with `enable_thinking=False` and `reasoning_effort="off"` (the two switches the model card documents; together they mean "off"), a caller cannot override them, and the run refuses to start if the live check still sees reasoning.
-
-Two things to know before the first run with the `transformers` route:
-
-- **The judge is still model 2 over HTTP.** The GPU machine needs network access to the gateway and the `LLM_MODEL_2` / `LLM_API_KEY_2` / `LLM_BASE_URL_2` lines in its `.env`. Without them the answering model would grade its own answers; the notebooks print a warning when that happens.
-- **This route has not been run on the real weights yet.** It was tested with a stand-in model and checked against the model's own processing files. The first cell of every pipeline notebook runs the reasoning check on the real model and stops the run, with the reason, if anything is off.
-
-**Decoding.** The default is deterministic (temperature 0). `LLM_SAMPLING_PROFILE=qwen_nonthinking` uses the settings the Qwen model card recommends without thinking (temperature 0.7, top-p 0.8, top-k 20, presence penalty 1.5); sampled requests carry a seed derived from the prompt and `LLM_SEED`, so a run can be reproduced.
+In both cases thinking stays off. The judge stays model 2 over HTTP, so the machine needs access to the gateway and the model-2 lines in its `.env`.
 
 ---
 
-## How to run
+## Running the experiments
 
-| Step | Notebook | Needs the model | Approximate cost |
+Everything runs from the notebooks. In VS Code or Jupyter, open a notebook, select the project's `.venv` as the kernel, and run all cells. To stop a running pipeline, restart the kernel: interrupting does not stop the worker threads that send requests.
+
+| Step | Notebook (in `notebooks/`) | Needs the model | Size of one run |
 |---|---|---|---|
-| 1. Build the perturbed datasets | `notebooks/perturbation/perturbation_engine.ipynb` | no | ~1 min CPU |
-| 2. LLM track, ESGenius | `notebooks/llm/classification.ipynb` | yes | ~8,700 calls per run |
-| 3. LLM track, CFB | `notebooks/llm/reasoning.ipynb` | yes | ~1,500 answer + ~1,500 judge calls per run |
-| 4. Agent corpus (and optional extraction store) | `notebooks/agent/extraction.ipynb` | part 1 no, part 2 yes | part 2: ~1,300 calls |
-| 5. Agent track, CFB | `notebooks/agent/coordination.ipynb` | yes | ~2,700 questions × ~10 calls per run |
-| 6. Evaluation | `notebooks/llm/evaluation.ipynb`, `notebooks/agent/evaluation.ipynb`, `notebooks/agent/insights.ipynb` | no | seconds to a minute |
+| 1. Build the perturbed datasets | `perturbation/perturbation_engine.ipynb` | no | ~1 min |
+| 2. LLM track, ESGenius | `llm/classification.ipynb` | yes | ~8,700 calls |
+| 3. LLM track, Climate Finance Bench | `llm/reasoning.ipynb` | yes | ~1,400 answer + ~1,400 judge calls |
+| 4. Agent corpus and extraction store | `agent/extraction.ipynb` | part 1 no, part 2 yes | part 2: ~1,800 calls |
+| 5. Agent track, Climate Finance Bench | `agent/coordination.ipynb` | yes | ~2,700 questions × ~11 calls, about 5 hours |
+| 6. Evaluation | `llm/evaluation.ipynb`, `agent/evaluation.ipynb`, `agent/insights.ipynb` | no | under a minute |
 
-Run steps 2, 3 and 5 **three times** (step 5 does this in one go with `RUNS = 3`, about 5 hours per run): the evaluation averages the last three complete runs and uses their spread as the run-to-run noise. Each pipeline notebook has an `N` variable for a small test run; test runs are saved as incomplete and ignored by the evaluation.
+- **Three runs.** Run steps 2, 3 and 5 three times; step 5 does this in one go with `RUNS = 3`. The evaluation averages the last three complete runs and uses their spread as run-to-run noise.
+- **Test runs.** Each pipeline notebook has an `N` variable for a small test run. Test runs are saved as incomplete and the evaluation ignores them.
+- **Steps 1 and 4 are already done.** The perturbed datasets and the agent corpus are in the repository, so only repeat these steps if the code or the raw data changes.
+- **Identical inputs are sent once.** A row whose input is identical to its clean row (the perturbation left it unchanged) reuses the clean answer.
 
-The datasets in `datasets/` are already built and the agent corpus is already saved, so steps 1 and 4 (part 1) only need to be repeated if the code or the raw data changes.
+Results go to `datasets/experiments/`, and the figures and tables made by the evaluation notebooks go to `datasets/experiments/*/figures/`.
 
 ---
 
-## Method in brief
+## Method
 
-**Perturbations.** Six types per dataset, three levels each, plus the clean rows (19 variants per question).
+### Perturbations
+
+Each benchmark gets six perturbation types at three levels, plus the clean rows: 19 variants per question.
 
 | Class | Types | What a score drop means |
 |---|---|---|
@@ -135,126 +161,128 @@ The datasets in `datasets/` are already built and the agent corpus is already sa
 | `information_loss` | missing | Evidence was removed; abstaining can be the right behaviour |
 | `fact_altering` | numeric, entity | The evidence now contradicts the ground truth; a drop is error propagation from bad data |
 
-Level → (`alpha`, `confidence`) = (0.10, 0.90), (0.25, 0.75), (0.50, 0.50). `confidence` is the probability that a row is left untouched (per number for `numeric`); `alpha` is the magnitude.
+`label` applies to ESGenius and `entity` to Climate Finance Bench. Level 1, 2, 3 set (`alpha`, `confidence`) to (0.10, 0.90), (0.25, 0.75), (0.50, 0.50): `alpha` is the strength of the perturbation and `confidence` the probability that a row is left untouched (per number for `numeric`).
 
-**Guarantees of the engine** (checked by `engine.verify_*` and the tests):
+The engine guarantees, checked by `engine.verify_*` and the tests:
 
-- The correct answer text is never altered. When MCQ options move (`label`), the answer key moves with them.
-- Every (dataset, type, level, row) has its own seed: the datasets are byte-for-byte reproducible.
-- `changed` records whether the model input really differs from the clean row. Drift is analysed on changed rows.
-- The gate is nested across levels and shared by both tracks, so both perturb the same questions.
+- The question and the correct answer are never altered. When MCQ options move (`label`), the answer key moves with them.
+- Every (dataset, type, level, row) has its own seed, so the datasets are reproducible byte for byte.
+- `changed` records whether the model input really differs from the clean row; drift is measured on changed rows.
+- The selection of rows is nested across levels and shared by both tracks, so both perturb the same questions.
 
-**Scoring.**
+### Scoring
 
-- ESGenius: accuracy (an abstention `Z` counts as wrong), plus abstention rate and accuracy on answered questions, reported separately.
-- CFB: an LLM judge scores 0–1 against the ground truth and the **clean** reference evidence. The judge is a different model than the answering model and is the same for both tracks.
-- CFB questions are reported in three groups that are never averaged together: answerable with evidence (answer quality), ground truth "Not available" (abstention), answerable without evidence in the benchmark.
+- **ESGenius:** accuracy, where an abstention (`Z`, "not sure") counts as wrong. The abstention rate and the accuracy on answered questions are reported separately.
+- **Climate Finance Bench:** an LLM judge scores each answer from 0 to 1 against the ground truth, with a rubric per question type. The judge is a different model from the answering model, and both tracks use the same judge.
+- **Three CFB question groups, never averaged together:**
+  - answerable with evidence (answer quality);
+  - ground truth "Not available" (whether the model says so);
+  - answerable without evidence in the benchmark.
 
-**Statistics.** Paired by question: mean difference clean − perturbed with a paired bootstrap CI, a one-sided paired test (exact sign test for binary scores, Wilcoxon signed-rank otherwise) and a Holm correction across all type × level cells. Run-to-run noise is measured from the repeated runs.
+### Statistics
 
-**CLEAR.** Cost, Latency, Efficacy, Assurance, Reliability. Efficacy is measured on clean rows; reliability combines run-to-run consistency and robustness on changed rows; assurance is the share of well-formed outputs; latency (p95) and cost are scored against one set of targets per task (`CLEAR_TARGETS`), the same for the LLM and the agent.
+Every comparison is paired by question:
+- the mean difference clean − perturbed, with a paired bootstrap confidence interval;
+- a one-sided paired test (exact sign test for binary scores, Wilcoxon signed-rank otherwise);
+- a Holm correction across the type × level cells.
+
+Run-to-run noise comes from the repeated runs.
+
+### CLEAR
+
+The five dimensions are measured as follows:
+- **Efficacy:** measured on clean rows.
+- **Reliability:** combines run-to-run consistency with robustness on changed rows.
+- **Assurance:** the share of well-formed outputs.
+- **Latency (p95) and cost:** scored against one set of targets per task (`CLEAR_TARGETS`), the same for the LLM and the agent.
 
 ---
 
 ## Notebooks
 
-### `notebooks/perturbation/`
+**`perturbation/perturbation_engine.ipynb`** builds, verifies and saves `esgenius_perturbed.csv`, `cfb_perturbed.csv` and the assets the agent track uses to perturb evidence the same way. It shows how many rows each perturbation really changes and checks reproducibility.
 
-**`perturbation_engine.ipynb`** — Builds, verifies and saves `esgenius_perturbed.csv`, `cfb_perturbed.csv` and the assets the agent track needs to perturb evidence the same way (`datasets/perturbation_assets/cfb_assets.json`). Shows how many rows each perturbation really changes and a reproducibility check.
+**`llm/classification.ipynb`** runs ESGenius. The model answers A–D, or Z when the source text does not contain the answer. It also runs the closed-book baseline, where the model gets no source text.
 
-### `notebooks/llm/`
+**`llm/reasoning.ipynb`** runs Climate Finance Bench. The answering model answers from the document extracts; the judge scores the answer.
 
-**`classification.ipynb`** — ESGenius multiple-choice questions. The model answers A–D, or Z ("Not sure") when the source text does not contain the answer. Also runs the closed-book baseline (no source text). Saves to `datasets/experiments/llm/classification/`.
+**`llm/evaluation.ipynb`** analyses the LLM track:
+- core metrics, confusion matrix and abstention;
+- paired drift and CLEAR;
+- cost and latency, run stability and token footprint.
 
-**`reasoning.ipynb`** — Climate Finance Bench open-ended questions: the answering model answers from the extracts, the judge model scores the answer (0–1). Saves to `datasets/experiments/llm/reasoning/`.
+**`agent/extraction.ipynb`** has two parts. Part 1 builds the page corpus: the full text of every report, without a model. Part 2 runs the division and extraction agents over every report to build the store of key facts that `search_extractions` searches.
 
-**`evaluation.ipynb`** — Analysis of the LLM track: core metrics, confusion matrix, abstention, paired drift, CLEAR, cost and latency, run stability, footprint, computed findings. Figures and tables go to `datasets/experiments/llm/figures/`.
+**`agent/capabilities.ipynb`** runs offline checks of the agent's building blocks on the real corpus:
+- coverage and what each tool returns;
+- that perturbed rows give perturbed evidence;
+- how often retrieval finds the benchmark's evidence pages.
 
-### `notebooks/agent/`
+**`agent/coordination.ipynb`** is the multi-agent run:
+- The manager routes each question by type: PE to 1 sub-agent, NR to 2, LR to 3.
+- Each sub-agent makes at most four tool calls and then answers.
+- The manager combines the sub-agents' answers, and the shared judge scores the result.
 
-**`extraction.ipynb`** — Part 1 builds the page corpus (full text of every report; no model). Part 2 runs the division and extraction agents over every part of every report to build the store of key facts behind `search_extractions`.
+**`agent/evaluation.ipynb`** analyses the agent track:
+- answer quality by question group and the effect of perturbed evidence;
+- run-to-run noise, tool use and supervisor confidence;
+- cost and CLEAR.
 
-**`capabilities.ipynb`** — Offline checks of the agent's building blocks on the real corpus: coverage, what the tools return, that perturbed rows give perturbed evidence, and how often retrieval finds the benchmark's evidence pages.
-
-**`coordination.ipynb`** — The multi-agent run. The supervisor routes a question by type (Pure Extraction → 1 sub-agent, Numerical Reasoning → 2, Logical Reasoning → 3). Sub-agents call retrieval tools (at most four calls, then they must answer); the supervisor synthesises; the shared judge scores. Saves to `datasets/experiments/agent/results/`.
-
-**`evaluation.ipynb`** — Analysis of the agent track: answer quality by question group, effect of perturbed evidence, run-to-run noise, tool use, supervisor confidence, cost, CLEAR, computed findings.
-
-**`insights.ipynb`** — Plain LLM vs agent on the questions both answered: paired differences with CIs by question type, robustness side by side, cost and CLEAR, and whether supervisor confidence predicts quality.
-
----
-
-## Datasets
-
-**`datasets/ESGenius_w_ref_1136q.csv`** — Raw ESGenius benchmark: 1,136 multiple-choice questions with options, the correct answer and a source text passage.
-
-**`datasets/Climate Finance Bench - Dataset.xlsx`** — Raw Climate Finance Bench: 330 open-ended questions on 33 sustainability reports, with ground-truth answers, evidence extracts and pages. Question types: PE Pure Extraction, NR Numerical Reasoning, LR Logical Reasoning.
-
-**`datasets/esgenius_perturbed.csv`** — 21,584 rows (1,136 × 19). Perturbation types: numeric, missing, label, format, char, token. Extra columns: `answer_original`, `perturbation_type`, `perturbation_level`, `perturbation_class`, `gate_open`, `changed`.
-
-**`datasets/cfb_perturbed.csv`** — 6,270 rows (330 × 19). Perturbation types: numeric, missing, entity, format, char, token (applied to `Document extracts`). Extra columns: `question_uid`, `has_extracts`, `answerable`, and the perturbation columns above.
-
-**`datasets/perturbation_assets/cfb_assets.json`** — Token vocabulary and entity pools built from the clean CFB extracts; used by the agent track to perturb retrieved evidence with the same engine.
-
-**`datasets/experiments/llm/classification/`**, **`…/llm/reasoning/`**, **`…/agent/results/`** — One CSV per run plus a `.manifest.json` (dataset hash, models, settings, git commit, status counts, rate-limit and thinking checks). The evaluation selects runs through the manifests.
-
-**`datasets/experiments/agent/corpus/`** — `pages.csv.gz`: the full text of 32 reports, page by page (2,713 pages). Built from the PDFs when they are on disk, otherwise from the text extracted from them in the first run. NTPC has no text (its PDF needs OCR) and its questions are marked `no_corpus`.
-
-**`datasets/experiments/agent/tasks/`** — Output of the division and extraction agents: `division/` (how each report was split), `extraction/` (extracted facts), `meta/` (per-report totals, including that every character was sent).
-
-**`datasets/experiments/legacy_v1/agent/tasks/extraction/`** — The page text extracted from the CFB PDFs in the first (July 2026) run. The page corpus is built from it when the PDFs are not on disk. The other results of that run were removed; they are in the git history.
-
-**`datasets/experiments/*/figures/`** — Plots and tables exported by the evaluation notebooks (not tracked by git).
+**`agent/insights.ipynb`** compares the LLM and the agent on the questions both answered:
+- paired differences by question type;
+- robustness side by side;
+- cost and CLEAR;
+- whether the supervisor's confidence predicts quality.
 
 ---
 
-## Documents
+## Data
 
-**`documents/cfb/`** — Source PDF reports of the CFB benchmark, organised by index and company (CAC40, DAX, SP500, Other). Not tracked by git.
+| Path | Contents |
+|---|---|
+| `datasets/ESGenius_w_ref_1136q.csv` | ESGenius: 1,136 multiple-choice questions with options, correct answer and source passage |
+| `datasets/Climate Finance Bench - Dataset.xlsx` | Climate Finance Bench: 330 questions on 33 sustainability reports, with ground truth, evidence extracts and pages. Question types: PE point estimate, NR numerical reasoning, LR long-form reasoning |
+| `datasets/esgenius_perturbed.csv` | 21,584 rows (1,136 × 19); perturbation columns: `answer_original`, `perturbation_type`, `perturbation_level`, `perturbation_class`, `gate_open`, `changed` |
+| `datasets/cfb_perturbed.csv` | 6,270 rows (330 × 19), perturbations applied to the document extracts; adds `question_uid`, `has_extracts`, `answerable` |
+| `datasets/perturbation_assets/cfb_assets.json` | Vocabulary and entity pools from the clean extracts, used to perturb the agent's evidence |
+| `datasets/experiments/llm/`, `…/agent/results/` | One CSV per run plus a `.manifest.json` (dataset hash, models, settings, git commit, status counts, rate-limit and thinking checks); the evaluation selects runs through the manifests |
+| `datasets/experiments/agent/corpus/` | `pages.csv.gz`: the text of 32 reports, page by page (2,713 pages). NTPC's report has no text layer, so its questions are marked `no_corpus` |
+| `datasets/experiments/agent/tasks/` | Output of the division and extraction agents: how each report was split, the 10,998 extracted facts, and per-report totals |
+| `datasets/experiments/legacy_v1/agent/tasks/extraction/` | Page text extracted from the CFB PDFs; the page corpus is built from it when the PDFs are not on disk |
+| `documents/cfb/` | Source PDF reports, by index and company (not in git) |
 
 ---
 
 ## Library (`lib/`)
 
-### `lib/llm/llm_client.py`
+| Module | Contents |
+|---|---|
+| `llm/llm_client.py` | The only code that talks to a model. `chat()` adds a timeout, a token cap, retries, rate limiting and thinking detection, and returns failures instead of raising them. `assert_thinking_off()` is the live check every pipeline runs first |
+| `perturbation/engine.py` | Levels, classes, the nested row selection, per-row seeds, dataset builders, `perturb_evidence()` for the agent's tools, and the invariant checks |
+| `perturbation/text/` | Character and token noise, sentence dropping and reordering, number jitter, named-entity swaps (spaCy) |
+| `perturbation/domain/` | MCQ option permutation, IPCC confidence-phrase swaps, an optional ESG-term swap |
+| `pipelines/classification.py`, `reasoning.py` | The ESGenius run (with the closed-book baseline) and the CFB answer-and-judge run |
+| `pipelines/common.py` | Ordered concurrency; identical prompts are sent once |
+| `agent/corpus.py` | Page corpus and the mapping from company to report |
+| `agent/retrieval.py` | BM25 search and the four tools: `search_documents`, `get_page`, `search_extractions`, `get_document_metadata` |
+| `agent/extraction.py` | Division and extraction agents |
+| `agent/coordination.py` | Sub-agent loop, manager, routing, usage accounting, the question-answering run |
+| `evaluation/scoring.py` | Classification metrics with abstention, assurance, efficacy |
+| `evaluation/judge.py` | The shared judge: prompts per question type, parsing, and helpers to check it against human labels |
+| `evaluation/drift.py` | Paired drift statistics, Holm correction, run-to-run noise |
+| `evaluation/clear.py` | CLEAR score and targets |
+| `evaluation/footprint.py` | Token and latency footprint |
+| `evaluation/runs.py` | Saving runs with manifests, loading and averaging them |
+| `evaluation/report.py` | Summaries and table export shared by the evaluation notebooks |
 
-The only place that talks to a model. `chat()` adds a timeout, a completion-token cap, retries, rate-limit handling and thinking detection, and never raises: failures come back in the result so the caller keeps the row. `assert_thinking_off()` is the live check every pipeline runs first. Models are selected by number through the environment, pricing is in `COSTS`.
+## Tests
 
-### `lib/perturbation/`
+78 offline tests (`uv run pytest tests -q`). They cover:
+- the perturbation engine's guarantees, including that the shipped datasets match what the code produces;
+- the statistics;
+- the model client: retries, rate limits and the thinking check;
+- both pipelines end to end, with a fake model.
 
-- **`engine.py`** — the experiment's perturbation engine, shared by both tracks: levels, classes, the nested gate, per-row seeds, dataset builders, `perturb_evidence()` for the agent's tools, and the invariant checks.
-- `text/` — character noise, token noise, sentence dropping and reordering, number jitter, named-entity swaps (spaCy)
-- `domain/` — MCQ option permutation (the answer key follows the correct text), IPCC confidence-phrase swaps, an optional ESG taxonomy swap
+## License
 
-### `lib/pipelines/`
-
-- **`classification.py`** — ESGenius run (and closed-book baseline)
-- **`reasoning.py`** — CFB answer + judge run
-- **`common.py`** — ordered concurrency; identical prompts are sent once and shared
-
-### `lib/agent/`
-
-- **`corpus.py`** — page corpus and the company → document mapping from the benchmark
-- **`retrieval.py`** — BM25 full-text search and the tools handed to the sub-agents (bound to the question's company, evidence perturbed per question, bounded outputs)
-- **`extraction.py`** — division and extraction agents; chunking that covers every character
-- **`coordination.py`** — sub-agent loop, supervisor, routing, usage accounting, the question-answering run
-
-### `lib/evaluation/`
-
-- **`scoring.py`** — classification metrics with abstention, assurance, efficacy
-- **`judge.py`** — the shared LLM judge (prompts per question type, parsing, validation against human labels)
-- **`drift.py`** — paired drift statistics, Holm correction, run-to-run noise
-- **`clear.py`** — CLEAR score and targets
-- **`footprint.py`** — token and latency footprint
-- **`runs.py`** — saving runs with manifests, loading and averaging runs
-- **`report.py`** — summaries shared by the evaluation notebooks of both tracks
-
-### `tests/`
-
-78 tests, all offline. They cover the engine's guarantees (including that the shipped datasets are what the code produces), the statistics, the client (retries, rate limits, thinking guard) and both pipelines end to end with a fake model.
-
----
-
-## Other files
-
-**`AGENT_PIPELINE_ISSUES.md`** — The audit that led to the fixes, with the status of each problem.
+MIT. See `license`.
