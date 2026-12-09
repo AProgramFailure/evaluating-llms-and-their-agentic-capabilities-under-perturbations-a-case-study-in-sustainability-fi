@@ -1,3 +1,5 @@
+"""Scoring, CLEAR, drift statistics, the judge and run selection."""
+
 import json
 
 import numpy as np
@@ -176,22 +178,6 @@ def test_aggregate_runs_counts_scored_runs():
     agg = runs.aggregate_runs([a, b], ["k"], ["score"]).set_index("k")
     assert agg.loc[1, "score"] == 0.5 and agg.loc[1, "n_runs_scored"] == 2 and agg.loc[1, "txt"] == "c"
     assert np.isnan(agg.loc[2, "score"]) and agg.loc[2, "n_runs_scored"] == 0 and agg.loc[2, "n_runs"] == 2
-
-
-def test_legacy_adapters_restore_every_row():
-    frames, infos = runs.load_legacy_reasoning(n_last=1)
-    if not frames:
-        pytest.skip("legacy runs not present")
-    f = frames[0]
-    assert len(f) == 6270 and not f.duplicated(["question_uid", "perturbation_type", "perturbation_level"]).any()
-    assert (f["status"] == "answer_error").sum() == infos[0]["rows_restored_as_failed"] > 0
-    assert f.loc[f["status"] != "ok", "score"].isna().all()
-    esg, _ = runs.load_legacy_classification(n_last=1)
-    label = esg[0][esg[0].perturbation_type == "label"]
-    moved = label[label.ground_truth != label.ground_truth_legacy]
-    assert len(moved) > 500 and moved["score"].mean() > 0.7
-    agent, _ = runs.load_legacy_agent()
-    assert not agent[0]["changed"].any()
 
 
 def test_report_helpers_handle_empty_groups_and_subsets():

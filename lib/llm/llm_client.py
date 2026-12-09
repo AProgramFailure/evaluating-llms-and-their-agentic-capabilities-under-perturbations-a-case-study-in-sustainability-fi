@@ -187,14 +187,6 @@ def cost_usd(prompt_tokens, completion_tokens, n: int) -> float | None:
     return (prompt_tokens * pricing["input"] + completion_tokens * pricing["output"]) / 1_000_000
 
 
-def compute_cost(response, n: int) -> float | None:
-    """Cost in USD for a single API response based on token usage."""
-    usage = getattr(response, "usage", None)
-    if usage is None:
-        return None
-    return cost_usd(usage.prompt_tokens, usage.completion_tokens, n)
-
-
 HF_THINKING_OFF = {"enable_thinking": False, "reasoning_effort": "off"}
 _hf_models: dict = {}
 _hf_load_lock = threading.Lock()
@@ -317,6 +309,8 @@ def timed_completion(messages: list[dict], model: str = None, n: int = 1, **kwar
 
 @dataclass
 class ChatResult:
+    """One chat call. latency_ms is the successful attempt; total_latency_ms includes retries and waits."""
+
     text: str = ""
     status: str = "ok"
     error: str | None = None

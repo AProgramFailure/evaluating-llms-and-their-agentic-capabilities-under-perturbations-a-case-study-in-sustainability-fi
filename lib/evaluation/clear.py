@@ -1,3 +1,5 @@
+"""CLEAR score (Mehta, 2025): five dimensions scored 0–1 and combined with fixed weights."""
+
 import numpy as np
 
 DEFAULT_WEIGHTS = {
@@ -8,6 +10,7 @@ DEFAULT_WEIGHTS = {
     'cost':        0.05,
 }
 
+# p95 latency and mean cost per query at which those dimensions score 1.0
 CLEAR_TARGETS = {
     'classification': {'latency_ms': 5_000.0,  'cost_usd': 0.0005},
     'reasoning':      {'latency_ms': 60_000.0, 'cost_usd': 0.0010},

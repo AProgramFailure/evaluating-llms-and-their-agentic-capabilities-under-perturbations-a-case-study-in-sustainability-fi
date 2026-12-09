@@ -1,3 +1,5 @@
+"""ESG-specific swaps: IPCC confidence phrases and domain labels such as emission scopes and units."""
+
 import re
 
 import pandas as pd

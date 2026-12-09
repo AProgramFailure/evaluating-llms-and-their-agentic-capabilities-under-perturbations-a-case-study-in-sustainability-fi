@@ -105,20 +105,27 @@ class UsageMeter:
                 self.cost_usd += res.cost_usd
 
 
+_NOT_ARGUMENTS = {"action", "tool", "args", "arguments", "parameters", "answer", "sources",
+                  "thought", "reasoning"}
+
+
 def interpret_reply(parsed: dict | None) -> tuple[str, dict] | None:
     """
     Read a sub-agent reply as ("tool", {"tool", "args"}) or ("answer", {"answer", "sources"}).
 
     Besides the two documented formats, the variants models commonly produce are accepted:
     the tool name given directly as the action ({"action": "search_documents", "args": …}),
-    a bare {"tool": …, "args": …}, "arguments"/"parameters" instead of "args", and a bare
-    {"answer": …}. Returns None when the reply is neither.
+    a bare {"tool": …, "args": …}, "arguments"/"parameters" instead of "args", arguments
+    written next to the action ({"action": "search_documents", "query": …}, as UTM2 does),
+    and a bare {"answer": …}. Returns None when the reply is neither.
     """
     if not isinstance(parsed, dict):
         return None
     action = str(parsed.get("action", "")).strip()
-    args = parsed.get("args", parsed.get("arguments", parsed.get("parameters", {})))
-    args = args if isinstance(args, dict) else {}
+    args = parsed.get("args", parsed.get("arguments", parsed.get("parameters")))
+    if not isinstance(args, dict) or not args:
+        # arguments written next to the action instead of under "args"
+        args = {k: v for k, v in parsed.items() if k not in _NOT_ARGUMENTS}
     if action in Toolbox.TOOL_NAMES:
         return "tool", {"tool": action, "args": args}
     if action.lower() in ("tool", "call", "tool_call", "") and parsed.get("tool"):
@@ -251,6 +258,7 @@ def run_supervisor(question: str, company: str, question_type: str, fiscal_year:
 
 
 def _row_base(row: dict) -> dict:
+    """Columns every output row carries over from its dataset row."""
     return {
         "company":            row["Company's name"],
         "fiscal_year":        row["Fiscal year"],

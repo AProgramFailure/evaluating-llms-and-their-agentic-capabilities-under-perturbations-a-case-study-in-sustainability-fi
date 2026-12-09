@@ -1,0 +1,45 @@
+{
+  "kind": "reasoning",
+  "file": "cfb_judged_20261207_201645.csv",
+  "created_at": "2026-12-07T20:16:45",
+  "n_rows": 6270,
+  "n_expected": 6270,
+  "complete": true,
+  "status_counts": {
+    "ok": 6270
+  },
+  "dataset_file": "cfb_perturbed.csv",
+  "dataset_sha256": "bb403cef6559aa6d",
+  "git_commit": "b51300c-dirty",
+  "llm": {
+    "model": "UTM2",
+    "model_n": 1,
+    "judge_model": "UTM",
+    "judge_model_n": 2,
+    "judge_is_self": false,
+    "sampling_profile": "deterministic",
+    "seed_base": 0,
+    "thinking_off": {
+      "1": "chat_template",
+      "2": "chat_template"
+    },
+    "backends": {
+      "1": "openai",
+      "2": "openai"
+    },
+    "temperature": 0.0,
+    "max_tokens": 2048,
+    "timeout_s": 180.0,
+    "max_attempts": 3,
+    "configured_max_rpm": 100,
+    "effective_max_rpm": 100,
+    "thinking_off_verified": {
+      "1": true,
+      "2": true
+    },
+    "thinking": {
+      "calls": 5681,
+      "calls_with_thinking": 0
+    }
+  }
+}

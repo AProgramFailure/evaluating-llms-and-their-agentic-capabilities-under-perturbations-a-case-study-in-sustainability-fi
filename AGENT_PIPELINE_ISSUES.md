@@ -22,7 +22,7 @@ All 30 problems are addressed in code. What could be verified without running th
 | 4 | Company lookup matches nothing for 17 companies | Fixed. Documents come from the benchmark's `Documents` column; tools are bound to the question's company. | `lib/agent/corpus.py`, `lib/agent/retrieval.py` |
 | 5 | Tool output truncated to one hit | Fixed. Each hit is bounded on its own; no whole-document field is returned. | `lib/agent/retrieval.py` |
 | 6 | Sub-agent loop loses answers | Fixed. Forced answer after the last tool call, one repair of malformed JSON, status recorded. On the real model the first version of the parser rejected a common tool-call format; that is handled now (27 of 27 sub-agent replies parsed). | `lib/agent/coordination.py` |
-| 7 | Code for the latest results not in the repo | Superseded. All pipeline code is in `lib/`; every run writes a manifest with the git commit. The code behind the old Run B was never recovered; that run is kept under `legacy_v1`. | `lib/evaluation/runs.py` |
+| 7 | Code for the latest results not in the repo | Superseded. All pipeline code is in `lib/`; every run writes a manifest with the git commit. The code behind the old Run B was never recovered; that run is in the git history (removed from `legacy_v1` in December 2026). | `lib/evaluation/runs.py` |
 | 8 | Failures scored as 1 | Fixed. Every row has a `status`; failed rows have no score and are counted separately. | pipelines, `runs.py` |
 | 9 | Non-deterministic calls, single run | Fixed, needs re-run. Temperature 0 everywhere; unperturbed rows reuse their clean row's result; the evaluation averages three runs and reports run-to-run noise. | `llm_client.py`, `coordination.py` |
 | 10 | Tracks judged differently | Fixed, needs re-run. One judge for both tracks, 0–1 scale, clean reference evidence, a different model than the answering one. | `lib/evaluation/judge.py` |
@@ -49,8 +49,8 @@ All 30 problems are addressed in code. What could be verified without running th
 | L11 | Same model answers and judges | Fixed, needs re-run. The judge defaults to a different model and the manifest records it. A helper exports a sample for human labelling; nobody has labelled one yet. | `llm_client.py`, `judge.py` |
 | L12 | CLEAR driven by artifacts | Fixed. Efficacy on clean rows; reliability = run consistency + robustness on changed rows; assurance = well-formed outputs; p95 latency and cost against one set of targets. | `clear.py`, `report.clear_for_track` |
 | L13 | Entity perturbation not as documented | Fixed. The notebook now describes the spaCy entity swap that the code runs; the taxonomy swap is marked optional. | `perturbation_engine.ipynb` |
-| L14 | ESGenius numeric and format have zero effect | Open until run. The closed-book baseline is implemented in `classification.ipynb`; it has not been run. | `pipelines/classification.py` |
-| L15 | Cleanup | Fixed. Old runs moved to `datasets/experiments/legacy_v1/`; stricter answer parser; unknown question types raise; models selected by number. | — |
+| L14 | ESGenius numeric and format have zero effect | Fixed. With the new runs both have small but significant effects at level 3; the closed-book baseline (70.6 % vs 77.8 % open-book) shows how much the source text adds. | `pipelines/classification.py` |
+| L15 | Cleanup | Fixed. Old runs moved to `datasets/experiments/legacy_v1/` (removed in December 2026 once the new runs existed, except the page text the corpus is built from); stricter answer parser; unknown question types raise; models selected by number. | — |
 
 ### Added during the fixes
 
@@ -66,7 +66,7 @@ All 30 problems are addressed in code. What could be verified without running th
 4. Label a judge-validation sample (`judge.sample_for_human_validation`).
 5. Confirm the design decisions: `Z` stays a valid answer; `fact_altering` results are error propagation; `entity` is the spaCy swap; routing is 1 / 2 / 3 sub-agents; the CLEAR targets.
 
-The rest of this document is the original audit. File paths in it refer to the repository before the fixes; the old result files are now under `datasets/experiments/legacy_v1/`.
+The rest of this document is the original audit. File paths in it refer to the repository before the fixes; the old result files were removed in December 2026 and are in the git history.
 
 ---
 

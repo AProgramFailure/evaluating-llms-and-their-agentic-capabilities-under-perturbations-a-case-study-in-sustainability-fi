@@ -20,13 +20,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from lib.evaluation.runs import EXPERIMENTS, LEGACY, PROJECT_ROOT
+from lib.evaluation.runs import EXPERIMENTS, PROJECT_ROOT
 
 CORPUS_DIR = EXPERIMENTS / "agent" / "corpus"
 PAGES_FILE = CORPUS_DIR / "pages.csv.gz"
 CORPUS_MANIFEST = CORPUS_DIR / "corpus.manifest.json"
 PDF_ROOT = PROJECT_ROOT / "documents" / "cfb"
-LEGACY_EXTRACTION = LEGACY / "agent" / "tasks" / "extraction" / "extraction_20260624_143048.csv"
+LEGACY_EXTRACTION = EXPERIMENTS / "legacy_v1" / "agent" / "tasks" / "extraction" / "extraction_20260624_143048.csv"
 
 _PAGE_MARK = re.compile(r"^\[Page (\d+)\]\n", flags=re.MULTILINE)
 
@@ -93,6 +93,7 @@ def build_corpus(pdf_root: Path = PDF_ROOT, legacy_path: Path = LEGACY_EXTRACTIO
 
 def save_corpus(pages: pd.DataFrame, cfb: pd.DataFrame | None = None,
                 pages_file: Path = PAGES_FILE, manifest_file: Path = CORPUS_MANIFEST) -> dict:
+    """Save the pages (gzipped CSV) and a manifest of what the corpus covers."""
     pages_file.parent.mkdir(parents=True, exist_ok=True)
     pages.to_csv(pages_file, index=False, compression="gzip")
     per_doc = pages.groupby("document").agg(pages=("page", "nunique"),

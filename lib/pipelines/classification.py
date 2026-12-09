@@ -15,7 +15,6 @@ from lib.llm import llm_client
 
 from .common import call_unique, prompt_hash
 
-VALID_ANSWERS = ("A", "B", "C", "D", "Z")
 MAX_TOKENS = 16
 
 PROMPT_TEMPLATE = """

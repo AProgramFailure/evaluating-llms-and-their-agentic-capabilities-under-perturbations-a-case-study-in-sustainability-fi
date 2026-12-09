@@ -69,11 +69,6 @@ def resolve_rng(rng):
     return rng if rng is not None else GLOBAL_NUMPY
 
 
-def resolve_pyrng(rng):
-    """Return a ``random.Random``-compatible object (the module itself by default)."""
-    return rng if rng is not None else random
-
-
 def pick(rng, seq):
     """Pick one element of ``seq`` as a plain Python object."""
     return seq[int(resolve_rng(rng).integers(0, len(seq)))]

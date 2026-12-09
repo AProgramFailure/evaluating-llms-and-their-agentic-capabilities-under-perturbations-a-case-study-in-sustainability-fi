@@ -20,8 +20,7 @@ wheels/
 
 .DS_Store
 
-# Run logs (keep folder, ignore log files)
-logs/*.jsonl
+# Source documents (not redistributed)
 documents/**/*.pdf
 documents_*.zip
 

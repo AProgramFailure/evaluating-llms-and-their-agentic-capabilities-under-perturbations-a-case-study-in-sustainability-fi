@@ -1,3 +1,5 @@
+"""Sentence-level changes: dropped sentences (missing), reformatted text (format) and jittered numbers (numeric)."""
+
 import re
 
 import nltk

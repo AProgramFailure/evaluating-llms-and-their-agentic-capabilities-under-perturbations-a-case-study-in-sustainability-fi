@@ -125,6 +125,7 @@ Model Answer:
 
 def build_judge_prompt(question: str, question_type: str, ground_truth: str,
                        model_answer: str, reference_extracts: str = "") -> str:
+    """Judge prompt with the rubric of the question's type (unknown types get the LR rubric)."""
     code = question_type if question_type in _RUBRICS else "LR"
     rubric = _RUBRICS[code]
     head = _HEADER.format(type_name=QUESTION_TYPE_NAMES[code], code=code,

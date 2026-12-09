@@ -73,14 +73,16 @@ def clear_for_track(
     efficacy     task score on clean data (``efficacy_rows``: the clean rows to score)
     reliability  mean of run-to-run consistency and robustness on changed rows
     assurance    share of well-formed outputs in the latest run
-    latency      p95 latency of the latest run against CLEAR_TARGETS[task]
-    cost         mean cost per query of the latest run against CLEAR_TARGETS[task]
+    latency      p95 latency of the calls the latest run made, against CLEAR_TARGETS[task]
+    cost         mean cost of those calls, against CLEAR_TARGETS[task]
     """
     last = frames[-1]
+    # a reused row copies its clean row's latency and cost; counting it would weight those calls ~10x
+    made = last[~last["reused"].astype(bool)] if "reused" in last.columns else last
     consistency = run_consistency(frames, key_cols + VARIANT, score_col)
     robust = robustness(agg, key_cols, score_col)
-    latency = last[latency_col].dropna() if latency_col in last else pd.Series(dtype=float)
-    cost = last[cost_col].dropna() if cost_col in last else pd.Series(dtype=float)
+    latency = made[latency_col].dropna() if latency_col in made else pd.Series(dtype=float)
+    cost = made[cost_col].dropna() if cost_col in made else pd.Series(dtype=float)
     p95 = float(latency.quantile(0.95)) if len(latency) else float("nan")
     mean_cost = float(cost.mean()) if len(cost) else float("nan")
     targets = CLEAR_TARGETS[task]

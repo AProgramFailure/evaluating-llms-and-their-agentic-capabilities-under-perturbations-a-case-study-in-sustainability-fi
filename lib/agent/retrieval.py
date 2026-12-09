@@ -67,6 +67,7 @@ class BM25:
         self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}
 
     def scores(self, query: str) -> list[float]:
+        """BM25 score of every passage for the query (0 when no query term occurs)."""
         terms = [t for t in tokenize(query) if t in self.idf]
         out = []
         for d, length in zip(self.docs, self.lengths):
@@ -143,6 +144,7 @@ class Toolbox:
         self.n_evidence_changed = 0
 
     def _evidence(self, text: str) -> str:
+        # every tool returns its text through here, so the agent only ever sees the perturbed version
         text = "" if text is None else str(text)
         out = self._perturb(text) if (self._perturb and text) else text
         with self._lock:
@@ -154,9 +156,13 @@ class Toolbox:
     def evidence_changed(self) -> bool:
         return self.n_evidence_changed > 0
 
+    # the model sometimes adds arguments of its own; **_ignored drops them instead of failing the call
     def search_documents(self, query: str = "", top_k: int = 5, **_ignored) -> list[dict]:
+        """Best-matching pages of the company's reports for a keyword query."""
         passages, bm25 = self.store._company_index(self.company)
-        if passages.empty or not str(query).strip():
+        if not str(query or "").strip():
+            return [{"error": "search_documents needs a 'query' with keywords, e.g. \"Scope 1 emissions 2023\""}]
+        if passages.empty:
             return []
         top_k = max(1, min(int(top_k or 5), MAX_TOP_K))
         scores = bm25.scores(str(query))
@@ -171,6 +177,7 @@ class Toolbox:
         return hits
 
     def get_page(self, page: int = None, document: str = None, **_ignored) -> dict:
+        """Full text of one page (a partial document name is enough)."""
         docs = self.store.documents_for(self.company)
         if document:
             matches = [d for d in docs if d == document or str(document).lower() in d.lower()]
@@ -189,6 +196,7 @@ class Toolbox:
                 "truncated": len(text) > PAGE_CHARS, "text": self._evidence(text[:PAGE_CHARS])}
 
     def search_extractions(self, keyword: str = None, extract_type: str = None, top_k: int = 8, **_ignored) -> list[dict]:
+        """Pre-extracted facts (KPIs, tables, narrative) that mention the keyword, most relevant first."""
         ext = self.store.extractions
         if ext is None:
             return [{"note": "no pre-extracted facts available; use search_documents"}]

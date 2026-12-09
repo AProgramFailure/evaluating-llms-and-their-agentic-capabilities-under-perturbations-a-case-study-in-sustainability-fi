@@ -1,3 +1,5 @@
+"""Answer-option shuffles for the MCQ label perturbation."""
+
 import numpy as np
 import pandas as pd
 

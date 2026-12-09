@@ -1,3 +1,5 @@
+"""Perturbation engine: determinism, the nested gate, each perturbation type and the shipped datasets."""
+
 import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path

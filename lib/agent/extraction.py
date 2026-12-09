@@ -246,6 +246,7 @@ def run_extraction_pipeline(pages: pd.DataFrame, *, documents: list[str] | None 
 
 def save_extraction(division: pd.DataFrame, extraction: pd.DataFrame, meta: pd.DataFrame,
                     tasks_dir: Path = TASKS_DIR) -> dict:
+    """Save the three tables under one timestamp, with a manifest next to the extraction table."""
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     paths = {}
     for name, df in (("division", division), ("extraction", extraction), ("meta", meta)):

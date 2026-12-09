@@ -1,3 +1,5 @@
+"""Entity swaps: named entities replaced by others of the same type found in the dataset (spaCy NER)."""
+
 from collections import defaultdict
 
 import pandas as pd

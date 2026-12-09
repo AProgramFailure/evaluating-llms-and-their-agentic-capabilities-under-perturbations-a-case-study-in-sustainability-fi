@@ -1,3 +1,5 @@
+"""Token and latency footprint per call, scored 0–1 against a budget."""
+
 import numpy as np
 import pandas as pd
 
@@ -65,6 +67,7 @@ def footprint_report(
         'latency_score': float('nan'), 'footprint_score': float('nan'),
     }
 
+    # rows without token counts or latency (failed calls) get NaN instead of a score
     def _safe_compute(row):
         pt = row[prompt_tokens_col]
         ct = row[completion_tokens_col]

@@ -1,3 +1,5 @@
+"""Word noise: words swapped, dropped, inserted, replaced or repeated, using the text's own vocabulary."""
+
 import numpy as np
 import pandas as pd
 import random

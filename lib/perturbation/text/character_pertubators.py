@@ -1,3 +1,5 @@
+"""Character noise: random swaps, deletions, insertions and replacements."""
+
 import numpy as np
 import pandas as pd
 import random

@@ -1,3 +1,5 @@
+"""Task metrics: MCQ accuracy (abstention kept apart from errors), well-formed outputs and efficacy."""
+
 import numpy as np
 import pandas as pd
 

@@ -335,6 +335,9 @@ def test_interpret_reply_accepts_common_variants():
     assert coordination.interpret_reply({"action": "tool", "tool": "search_documents", "args": {"query": "x"}}) == tool
     assert coordination.interpret_reply({"action": "search_documents", "args": {"query": "x"}}) == tool
     assert coordination.interpret_reply({"tool": "search_documents", "arguments": {"query": "x"}}) == tool
+    # UTM2 writes the arguments next to the action
+    assert coordination.interpret_reply({"action": "search_documents", "query": "x"}) == tool
+    assert coordination.interpret_reply({"action": "tool", "tool": "search_documents", "query": "x"}) == tool
     assert coordination.interpret_reply({"action": "answer", "answer": " 42 ", "sources": "bad"}) == \
         ("answer", {"answer": "42", "sources": []})
     assert coordination.interpret_reply({"answer": "42"})[0] == "answer"

@@ -67,7 +67,7 @@ LLM_BASE_URL_3=
 # LLM_THINKING_OFF_1=chat_template     how thinking is switched off for model 1 (see below)
 ```
 
-**Endpoints.** On 4 December 2026 the server on port `8801` did not answer, while the gateway on port `4000` answered for `UTM`, `UTM2` and `UTM3`. If port 8801 is down, point `LLM_BASE_URL_1` (and its key) at the gateway. The gateway allows about 120 requests per minute per key: set `LLM_MAX_RPM=100`. If the limit is hit anyway, the client waits and retries; it never turns a rate limit into a failed row.
+**Endpoints.** On 4 December 2026 the server on port `8801` did not answer, while the gateway on port `4000` answered for `UTM`, `UTM2` and `UTM3`. If port 8801 is down, point `LLM_BASE_URL_1` (and its key) at the gateway. The gateway allows about 120 requests per minute per key: set `LLM_MAX_RPM` to 100–115. If the limit is hit anyway, the client waits and retries; it never turns a rate limit into a failed row.
 
 **Thinking is always off.** Every call sends `chat_template_kwargs` with `enable_thinking=False` and `reasoning_effort="off"`, which was verified to switch thinking off on `UTM`, `UTM2` and `UTM3`. A top-level `reasoning_effort="off"` parameter does **not** work on the gateway (rejected for `UTM`/`UTM2`, ignored by `UTM3`). Every pipeline starts with a live check and refuses to run if a model still thinks; every response is checked for reasoning output and the count is written to the run manifest.
 
@@ -119,11 +119,9 @@ Two things to know before the first run with the `transformers` route:
 | 5. Agent track, CFB | `notebooks/agent/coordination.ipynb` | yes | ~2,700 questions × ~10 calls per run |
 | 6. Evaluation | `notebooks/llm/evaluation.ipynb`, `notebooks/agent/evaluation.ipynb`, `notebooks/agent/insights.ipynb` | no | seconds to a minute |
 
-Run steps 2, 3 and 5 **three times**: the evaluation averages the last three complete runs and uses their spread as the run-to-run noise. Each pipeline notebook has an `N` variable for a small test run; test runs are saved as incomplete and ignored by the evaluation.
+Run steps 2, 3 and 5 **three times** (step 5 does this in one go with `RUNS = 3`, about 5 hours per run): the evaluation averages the last three complete runs and uses their spread as the run-to-run noise. Each pipeline notebook has an `N` variable for a small test run; test runs are saved as incomplete and ignored by the evaluation.
 
 The datasets in `datasets/` are already built and the agent corpus is already saved, so steps 1 and 4 (part 1) only need to be repeated if the code or the raw data changes.
-
-> **Results currently shown in the evaluation notebooks** come from the runs made *before* the pipeline was fixed (`datasets/experiments/legacy_v1/`), re-scored with the corrected methodology. Each notebook says so at the top and lists the caveats. As soon as complete runs made from the current datasets exist, the notebooks use those instead.
 
 ---
 
@@ -204,7 +202,7 @@ Level → (`alpha`, `confidence`) = (0.10, 0.90), (0.25, 0.75), (0.50, 0.50). `c
 
 **`datasets/experiments/agent/tasks/`** — Output of the division and extraction agents: `division/` (how each report was split), `extraction/` (extracted facts), `meta/` (per-report totals, including that every character was sent).
 
-**`datasets/experiments/legacy_v1/`** — Runs made before the fixes. They can still be analysed: `lib/evaluation/runs.py` re-scores them with the help of `datasets/legacy/v1/` (which rows were really changed; where the correct MCQ option really was).
+**`datasets/experiments/legacy_v1/agent/tasks/extraction/`** — The page text extracted from the CFB PDFs in the first (July 2026) run. The page corpus is built from it when the PDFs are not on disk. The other results of that run were removed; they are in the git history.
 
 **`datasets/experiments/*/figures/`** — Plots and tables exported by the evaluation notebooks (not tracked by git).
 
@@ -213,8 +211,6 @@ Level → (`alpha`, `confidence`) = (0.10, 0.90), (0.25, 0.75), (0.50, 0.50). `c
 ## Documents
 
 **`documents/cfb/`** — Source PDF reports of the CFB benchmark, organised by index and company (CAC40, DAX, SP500, Other). Not tracked by git.
-
-**`documents_cfb.zip`** and **`documents_esgenius.zip`** — Archives of the document collections.
 
 ---
 
@@ -227,9 +223,8 @@ The only place that talks to a model. `chat()` adds a timeout, a completion-toke
 ### `lib/perturbation/`
 
 - **`engine.py`** — the experiment's perturbation engine, shared by both tracks: levels, classes, the nested gate, per-row seeds, dataset builders, `perturb_evidence()` for the agent's tools, and the invariant checks.
-- `text/` — character noise, token noise, sentence dropping and reordering, number jitter, named-entity swaps (spaCy), semantic paraphrasing (LLM-based, not used in the experiment)
+- `text/` — character noise, token noise, sentence dropping and reordering, number jitter, named-entity swaps (spaCy)
 - `domain/` — MCQ option permutation (the answer key follows the correct text), IPCC confidence-phrase swaps, an optional ESG taxonomy swap
-- `numerical/`, `boolean/`, `categorical/`, `datetime/`, `timedelta/`, `complex/` — general column perturbators (not used in the experiment)
 
 ### `lib/pipelines/`
 
@@ -251,17 +246,15 @@ The only place that talks to a model. `chat()` adds a timeout, a completion-toke
 - **`drift.py`** — paired drift statistics, Holm correction, run-to-run noise
 - **`clear.py`** — CLEAR score and targets
 - **`footprint.py`** — token and latency footprint
-- **`runs.py`** — saving runs with manifests, loading and averaging runs, adapters for the legacy runs
+- **`runs.py`** — saving runs with manifests, loading and averaging runs
 - **`report.py`** — summaries shared by the evaluation notebooks of both tracks
 
 ### `tests/`
 
-79 tests, all offline. They cover the engine's guarantees (including that the shipped datasets are what the code produces), the statistics, the client (retries, rate limits, thinking guard) and both pipelines end to end with a fake model.
+78 tests, all offline. They cover the engine's guarantees (including that the shipped datasets are what the code produces), the statistics, the client (retries, rate limits, thinking guard) and both pipelines end to end with a fake model.
 
 ---
 
-## Root scripts
-
-**`esgenius_pdf_downloader.py`** — Downloads all 222 PDFs referenced in the ESGenius dataset. Handles open sources (IPCC, TCFD, CDP) directly, and uses your browser session cookies (via `browser-cookie3`) for sources that require a free account (GRI, SASB, IFRS/ISSB). Run with `python esgenius_pdf_downloader.py`.
+## Other files
 
 **`AGENT_PIPELINE_ISSUES.md`** — The audit that led to the fixes, with the status of each problem.
